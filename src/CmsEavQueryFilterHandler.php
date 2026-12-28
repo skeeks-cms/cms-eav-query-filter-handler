@@ -138,8 +138,12 @@ class CmsEavQueryFilterHandler extends DynamicModel implements IQueryFilterHandl
             //['map.cms_tree_id' => null],
             //]
             //)
-            ->groupBy('code')
-            ->orderBy([\skeeks\cms\models\CmsContentProperty::tableName().'.priority' => SORT_ASC]);
+            //code уникален в пределах сайта, поэтому группировка по id даёт те же свойства и допустима при ONLY_FULL_GROUP_BY
+            ->groupBy([\skeeks\cms\models\CmsContentProperty::tableName().'.id'])
+            ->orderBy([
+                \skeeks\cms\models\CmsContentProperty::tableName().'.priority' => SORT_ASC,
+                \skeeks\cms\models\CmsContentProperty::tableName().'.id'       => SORT_ASC,
+            ]);
     }
 
     public function getElementIds()
@@ -287,7 +291,7 @@ class CmsEavQueryFilterHandler extends DynamicModel implements IQueryFilterHandl
                     'product.id = ccep.element_id') //["product.id" => new Expression('ccep.element_id')]
                 ->andWhere(['is not', 'ccep.value_element_id', null])
                 ->andWhere(['in', 'ccep.property_id', $property_types])
-                ->groupBy(['cce.id'])
+                ->groupBy(['cce.id', 'ccep.property_id'])
                 ->orderBy(['cce.name' => SORT_ASC])
 
                 /*->join("INNER JOIN", [
@@ -410,7 +414,7 @@ SQL
                 ->andWhere(['is not', 'ccep.value_enum_id', null])
                 ->andWhere(['>', 'ccep.value_enum_id', 0])
                 ->andWhere(['in', 'ccep.property_id', $property_types])
-                ->groupBy(['ccep.value_enum_id'])
+                ->groupBy(['ccep.value_enum_id', 'ccep.property_id'])
                 ->orderBy(['value' => SORT_ASC]);
 
 
@@ -512,8 +516,8 @@ SQL
                     'map.value_enum',
                     'map.property_id',
                 ])
-                ->indexBy('key')
-                ->groupBy('key')
+                ->groupBy(['map.value_enum', 'map.property_id'])
+                ->orderBy(['map.value_enum' => SORT_ASC, 'map.property_id' => SORT_ASC])
                 ->andWhere(['map.element_id' => $this->elementIds])
                 ->andWhere(['>', 'map.value_enum', 0])
                 //->andWhere(['>', 'enum.id', 0])
